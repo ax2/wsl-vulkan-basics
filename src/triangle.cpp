@@ -90,7 +90,10 @@ private:
 	VkFence in_flight_ = VK_NULL_HANDLE;
 
 	void init_window() {
+	#if GLFW_VERSION_MAJOR > 3 || \
+		(GLFW_VERSION_MAJOR == 3 && GLFW_VERSION_MINOR >= 4)
 		glfwInitHint(GLFW_PLATFORM, GLFW_PLATFORM_X11);
+	#endif
 		if (glfwInit() != GLFW_TRUE) {
 			const char* description = nullptr;
 			const int code = glfwGetError(&description);
