@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install Vulkan build and software-rendering dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential \
+            cmake \
+            ninja-build \
+            pkg-config \
+            libvulkan-dev \
+            vulkan-tools \
+            vulkan-validationlayers \
+            glslc \
+            spirv-tools \
+            libglfw3-dev \
+            mesa-vulkan-drivers \
+            xvfb
+
+      - name: Configure
+        run: cmake -S . -B build -G Ninja
+
+      - name: Build and validate shaders
+        run: cmake --build build --parallel
+
+      - name: Run device probe
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Start the triangle with Lavapipe
+        shell: bash
+        run: |
+          set +e
+          timeout 5s xvfb-run -a ./build/vk-triangle
+          status=$?
+          if [ "$status" -ne 124 ]; then
+            exit "$status"
+          fi
